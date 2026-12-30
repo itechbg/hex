@@ -1,0 +1,9 @@
+[package]
+name = "itech-speech"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Bounded, provider-neutral streaming dictation sessions for iTech Voice"
+
+[dependencies]

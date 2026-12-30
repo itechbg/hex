@@ -6,15 +6,17 @@ default-run = "hex"
 license = "MIT"
 repository = "https://github.com/anomalyco/hex"
 
-# Crates imported from Scrawl live under `crates/`. Plain `cargo build` and
-# `cargo test` still select only Hex; pass `--workspace` or `-p` for the others.
+# Crates imported from Scrawl live under `crates/`. Default commands select
+# Hex and the dependency-free speech contract; pass `--workspace` for the others.
 # `crates/capture` and `crates/capture-core` are excluded so `--workspace`
 # never builds them: they compile only as the macOS, Linux, and Windows dependencies
 # of Annotate, and `-p scrawl-capture` / `-p capture-core` test and lint
 # them. The root package is a member without being listed; listing "." would
 # defeat `exclude`.
 [workspace]
-members = ["crates/console", "crates/router"]
+members = ["crates/console", "crates/router", "crates/speech-provider"]
+# Keep the provider contract's tests in the existing desktop check workflows.
+default-members = [".", "crates/speech-provider"]
 exclude = ["crates/capture", "crates/capture-core"]
 
 [[test]]
