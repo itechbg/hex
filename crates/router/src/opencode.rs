@@ -1627,9 +1627,19 @@ mod session_lookup {
 
     #[test]
     fn agent_host_output_is_bounded() {
-        let mut command = Command::new("/bin/sh");
-        command.args(["-c", "head -c 200000 /dev/zero >&2; printf ok; exit 3"]);
-        let output = remote::bounded_output(command, std::time::Duration::from_secs(2)).unwrap();
+        let command = if cfg!(windows) {
+            let mut command = Command::new("powershell.exe");
+            command.args([
+                "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command",
+                "[Console]::Error.Write(('x' * 200000)); [Console]::Out.Write('ok'); exit 3",
+            ]);
+            command
+        } else {
+            let mut command = Command::new("/bin/sh");
+            command.args(["-c", "head -c 200000 /dev/zero >&2; printf ok; exit 3"]);
+            command
+        };
+        let output = remote::bounded_output(command, std::time::Duration::from_secs(10)).unwrap();
         assert_eq!(output.stdout, b"ok");
         assert_eq!(output.stderr.len() as u64, CLI_STDERR_LIMIT);
         assert_eq!(output.status.code(), Some(3));
@@ -1889,7 +1899,8 @@ mod host_transport {
             .unwrap(),
         )
         .unwrap();
-        let canonical = bundle.canonicalize().unwrap().display().to_string();
+        let canonical = crate::bundle::plain_path(bundle.canonicalize().unwrap())
+            .display().to_string();
 
         for mapped in [Some("/mnt/c/captures/fixture.scrawl"), None] {
             let hook = Fake::new(Some((200, r#"{"data":{"id":"msg_fixture"}}"#)), mapped);

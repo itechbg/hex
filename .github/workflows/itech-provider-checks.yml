@@ -8,6 +8,7 @@ on:
       - "Cargo.lock"
       - "crates/speech-provider/**"
       - "crates/google-speech/**"
+      - "crates/router/**"
       - "scripts/check"
       - ".github/workflows/itech-provider-checks.yml"
   workflow_dispatch:

@@ -1121,13 +1121,14 @@ mod tests {
         );
         assert_eq!(rule_key(None, None, Some("com.mitchellh.ghostty")), None);
         // A terminal's folder makes the rule, never Ghostty as a whole.
+        let project = crate::fixture_folder("/code/hex");
         assert_eq!(
             rule_key(
                 None,
-                Some(Path::new("/code/hex")),
+                Some(Path::new(&project)),
                 Some("com.mitchellh.ghostty")
             ),
-            Some((RuleKind::Terminal, "/code/hex".to_owned()))
+            Some((RuleKind::Terminal, project))
         );
         // A terminal in the home folder or `/` says nothing yet.
         let home = crate::user_dirs::home_dir().unwrap();
@@ -1225,18 +1226,19 @@ mod tests {
 
     #[test]
     fn a_terminal_rule_covers_its_folder_and_below() {
+        use crate::fixture_folder as folder;
         let rules = vec![
-            ("/code".to_owned(), PathBuf::from("ses_code")),
-            ("/code/hex".to_owned(), PathBuf::from("ses_hex")),
-            ("/".to_owned(), PathBuf::from("ses_root")),
+            (folder("/code"), PathBuf::from("ses_code")),
+            (folder("/code/hex"), PathBuf::from("ses_hex")),
+            (folder("/"), PathBuf::from("ses_root")),
         ];
-        let rule = |folder: &str| terminal_rule(Path::new(folder), &rules).map(|(k, _)| k);
-        assert_eq!(rule("/code/hex/src").as_deref(), Some("/code/hex"));
-        assert_eq!(rule("/code/hex").as_deref(), Some("/code/hex"));
-        assert_eq!(rule("/code/hexagon").as_deref(), Some("/code"));
+        let rule = |path: &str| terminal_rule(Path::new(&folder(path)), &rules).map(|(k, _)| k);
+        assert_eq!(rule("/code/hex/src"), Some(folder("/code/hex")));
+        assert_eq!(rule("/code/hex"), Some(folder("/code/hex")));
+        assert_eq!(rule("/code/hexagon"), Some(folder("/code")));
         assert_eq!(rule("/elsewhere"), None, "never the rule for /");
         let home = crate::user_dirs::home_dir().unwrap();
-        assert!(rule_target(RuleKind::Terminal, "/code/hex", "ses_hex").is_ok());
+        assert!(rule_target(RuleKind::Terminal, &folder("/code/hex"), "ses_hex").is_ok());
         assert!(rule_target(RuleKind::Terminal, &home.display().to_string(), "ses_hex").is_err());
         assert!(rule_target(RuleKind::Terminal, "/", "ses_hex").is_err());
         assert!(rule_target(RuleKind::Terminal, "code/hex", "ses_hex").is_err());

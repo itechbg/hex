@@ -597,9 +597,12 @@ mod tests {
 
     #[test]
     fn terminal_rules_key_on_folders_but_never_home_or_root() {
+        let board = crate::fixture_folder("/p/board");
+        let root = crate::fixture_folder("/");
         let config = parse_scrawl_config(
-            r#"{"routing": {"terminals": {
-                "/p/board": "ses_b", "~/code/hex": "~/code/hex", "~": "ses_h", "/": "ses_r"}}}"#,
+            &serde_json::json!({"routing": {"terminals": {
+                (board.clone()): "ses_b", "~/code/hex": "~/code/hex", "~": "ses_h", (root): "ses_r"
+            }}}).to_string(),
         );
         assert_eq!(config.terminals.len(), 4, "kept as written");
         let home = crate::user_dirs::home_dir().unwrap();
@@ -607,15 +610,15 @@ mod tests {
         rules.sort();
         let hex = home.join("code/hex");
         let mut expected = vec![
-            ("/p/board".to_owned(), PathBuf::from("ses_b")),
+            (board.clone(), PathBuf::from("ses_b")),
             (hex.display().to_string(), hex),
         ];
         expected.sort();
         assert_eq!(rules, expected);
         let next = RouterConfig::default()
-            .with_rule(RuleKind::Terminal, "/p/board", "ses_b")
+            .with_rule(RuleKind::Terminal, &board, "ses_b")
             .unwrap();
-        assert_eq!(next.terminals["/p/board"], "ses_b");
+        assert_eq!(next.terminals[&board], "ses_b");
     }
 
     #[test]
