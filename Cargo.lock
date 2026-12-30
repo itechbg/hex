@@ -1850,6 +1850,7 @@ dependencies = [
  "getrandom 0.4.3",
  "hound",
  "image",
+ "itech-speech",
  "jpeg-encoder",
  "libc",
  "native-tls",

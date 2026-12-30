@@ -23,6 +23,7 @@ pub(crate) const STOPPED: &str = "remote transcription worker stopped";
 
 struct Job {
     request: Option<RemoteRequest>,
+    session: super::providers::WholeClipSession,
     /// Drop, shutdown, or a failed wait; internal, never a user cancel.
     cancel: Arc<AtomicBool>,
     reply: mpsc::Sender<Result<Transcribed, String>>,
@@ -30,6 +31,9 @@ struct Job {
 
 impl Job {
     fn finish(self, result: Result<Transcribed, String>) {
+        let result = self
+            .session
+            .finish(result, self.cancel.load(Ordering::Acquire));
         let _ = self.reply.send(result);
     }
 }
@@ -77,6 +81,7 @@ impl RemoteWorker {
         let (reply, receiver) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let job = Job {
+            session: super::providers::WholeClipSession::start(&request.target)?,
             request: Some(request),
             cancel: cancel.clone(),
             reply,
