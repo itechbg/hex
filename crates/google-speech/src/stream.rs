@@ -151,7 +151,8 @@ async fn emit(
 
 async fn cancelled(cancel: &mut watch::Receiver<bool>) {
     loop {
-        if *cancel.borrow() || cancel.changed().await.is_err() {
+        let stopping = *cancel.borrow();
+        if stopping || cancel.changed().await.is_err() {
             return;
         }
     }

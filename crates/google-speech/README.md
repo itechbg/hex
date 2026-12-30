@@ -19,8 +19,10 @@ zeroized after constructing credentials; no SDK tracing is enabled. Never log
 SDK requests, responses, raw errors or credential objects.
 
 This is experimental backend work. The initial stream has an explicit
-four-minute ceiling; long-session rollover, application Settings, credential
-import and end-to-end microphone validation remain separate integration work.
+four-minute ceiling; long-session rollover, application Settings controls and
+end-to-end microphone validation remain separate integration work. The Windows
+fork has an opt-in WAV diagnostic and protected credential import; see
+[setup instructions](../../docs/ITECH_GOOGLE_SETUP.md).
 It is not a completed M2 or an installable iTech Voice release.
 
 References checked during implementation:
