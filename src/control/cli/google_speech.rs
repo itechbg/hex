@@ -2,6 +2,23 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
+pub(super) fn preview_info() -> u8 {
+    let paths = (|| -> color_eyre::Result<serde_json::Value> {
+        Ok(serde_json::json!({
+            "application": "iTech Voice",
+            "version": crate::VERSION,
+            "support_dir": crate::app_paths::support_dir()?,
+            "models_dir": crate::app_paths::models_dir()?,
+            "config_dir": crate::app_paths::personal_commands_workspace()?,
+            "official_updates_disabled": crate::app_paths::is_local_build(),
+        }))
+    })();
+    match paths {
+        Ok(value) => { println!("{value}"); 0 }
+        Err(_) => { eprintln!("itech-voice: application paths are unavailable"); 1 }
+    }
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Validate and encrypt a service-account JSON file for this Windows user.

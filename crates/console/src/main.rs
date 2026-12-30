@@ -33,7 +33,7 @@ fn main() {
     let hex = match std::env::current_exe().map(|path| locate(&path)) {
         Ok(Some(hex)) => hex,
         _ => {
-            eprintln!("hex: couldn't find hex.exe; reinstall Hex from anoma.ly/hex");
+            eprintln!("itech-voice: couldn't find itech-voice.exe; reinstall iTech Voice from the fork's build artifacts");
             std::process::exit(1);
         }
     };
@@ -103,7 +103,7 @@ fn main() {
 #[cfg_attr(not(windows), allow(dead_code))]
 fn locate(console: &std::path::Path) -> Option<std::path::PathBuf> {
     let folder = console.parent()?;
-    let beside = folder.join("hex.exe");
+    let beside = folder.join("itech-voice.exe");
     if beside.is_file() {
         return Some(beside);
     }
@@ -114,7 +114,7 @@ fn locate(console: &std::path::Path) -> Option<std::path::PathBuf> {
         && version
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b".+_-".contains(&byte));
-    let current = support.join("versions").join(version).join("hex.exe");
+    let current = support.join("versions").join(version).join("itech-voice.exe");
     (named && current.is_file()).then_some(current)
 }
 
@@ -143,16 +143,16 @@ mod tests {
         let version = root.join("versions").join("3.4.0");
         std::fs::create_dir_all(&version).unwrap();
         std::fs::create_dir_all(root.join("bin")).unwrap();
-        std::fs::write(version.join("hex.exe"), b"").unwrap();
+        std::fs::write(version.join("itech-voice.exe"), b"").unwrap();
 
         assert_eq!(
             locate(&version.join("hex.com")),
-            Some(version.join("hex.exe"))
+            Some(version.join("itech-voice.exe"))
         );
         let bin = root.join("bin").join("hex.com");
         assert_eq!(locate(&bin), None, "no current-version yet");
         std::fs::write(root.join("current-version"), "3.4.0\n").unwrap();
-        assert_eq!(locate(&bin), Some(version.join("hex.exe")));
+        assert_eq!(locate(&bin), Some(version.join("itech-voice.exe")));
         std::fs::write(root.join("current-version"), "..\\..\\elsewhere").unwrap();
         assert_eq!(
             locate(&bin),

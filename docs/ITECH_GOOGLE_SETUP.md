@@ -32,9 +32,9 @@ not invoke Cargo or install developer tools. Turn on **Labs > Remote
 dictation** in that fork before using them.
 
 ```powershell
-hex google-speech import-credentials "C:\private\google-speech.json"
-hex google-speech status
-hex google-speech transcribe "C:\private\consented-short-sample.wav" --allow-cloud
+itech-voice.com google-speech import-credentials "C:\private\google-speech.json"
+itech-voice.com google-speech status
+itech-voice.com google-speech transcribe "C:\private\consented-short-sample.wav" --allow-cloud
 ```
 
 Import validates the JSON and signing key without contacting Google, then

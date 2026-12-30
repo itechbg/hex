@@ -1,0 +1,126 @@
+name: iTech Voice Windows preview
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'src/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'build.rs'
+      - 'packaging/windows/itech-voice.iss'
+      - 'scripts/*itech-preview.ps1'
+      - '.github/workflows/itech-windows-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itech-windows-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      TRANSCRIBE_CMAKE_ARGS: -DGGML_NATIVE=OFF
+      HEX_VERSION: 0.1.0-alpha.${{ github.run_number }}
+      HEX_LOCAL_BUILD: '1'
+      HEX_NO_AUDIO: '1'
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          env-vars: INCLUDE LIB ImageVersion HEX_VERSION HEX_LOCAL_BUILD
+          cache-on-failure: true
+      - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32
+        with:
+          tool: cargo-nextest
+      - uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: Install SPIRV-Headers
+        shell: pwsh
+        run: |
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw 'SPIRV-Headers installation failed.' }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$prefix"
+      - name: Resolve and format remotely
+        shell: pwsh
+        run: |
+          cargo check -p itech-speech
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed.' }
+          cargo fmt --all
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting failed.' }
+          git diff --binary > preview-inputs.patch
+      - name: Export formatter and lockfile inputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: preview-inputs-${{ github.run_id }}
+          path: |
+            preview-inputs.patch
+            Cargo.lock
+          retention-days: 7
+          if-no-files-found: error
+      - name: Lint desktop, providers, and console
+        run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
+      - name: Desktop and provider regression checks
+        shell: bash
+        run: scripts/check --release --profile ci
+      - name: Require reviewed source inputs
+        run: git diff --exit-code
+      - name: Build preview and console launcher
+        shell: pwsh
+        run: |
+          cargo build --locked --release -p hex -p hex-console
+          if ($LASTEXITCODE -ne 0) { throw 'Preview compilation failed.' }
+      - name: Check executable dependencies and subsystem
+        shell: pwsh
+        run: |
+          $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin is unavailable.' }
+          $imports = & $dumpbin.FullName /dependents target\release\hex.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Could not inspect the executable.' }
+          if ($imports | Select-String -Pattern 'VCRUNTIME|MSVCP|vcomp') { throw 'Unexpected Visual C++ runtime DLL dependency.' }
+          $static = ($imports -join "`n") -split 'delay load dependencies' | Select-Object -First 1
+          if ($static -match 'vulkan-1\.dll') { throw 'Vulkan loader must be delay-loaded.' }
+          $headers = & $dumpbin.FullName /headers target\release\hex.exe
+          if (-not ($headers | Select-String -SimpleMatch 'subsystem (Windows GUI)')) { throw 'The application must use the GUI subsystem.' }
+      - name: Package unsigned preview
+        shell: pwsh
+        run: |
+          scripts/build-itech-preview.ps1 -Executable target/release/hex.exe -Console target/release/hex-console.exe -Version $env:HEX_VERSION -OutDir dist
+          Copy-Item target/release/hex.exe dist/itech-voice.exe
+          Copy-Item target/release/hex-console.exe dist/itech-voice.com
+          Copy-Item docs/ITECH_PREVIEW.md, docs/ITECH_GOOGLE_SETUP.md, LICENSE, THIRD_PARTY_NOTICES.md dist/
+          Set-Content -LiteralPath dist/BUILD.txt -Value "Version: $env:HEX_VERSION`nCommit: $env:GITHUB_SHA`nUnsigned Windows x64 preview. Built on GitHub Actions."
+      - name: Verify install, reinstall, uninstall, and isolation
+        shell: pwsh
+        run: scripts/test-itech-preview.ps1 -Installer "dist/itech-voice-setup-$env:HEX_VERSION-windows-x64.exe" -Version $env:HEX_VERSION
+      - name: Produce checksums
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem -LiteralPath dist -File | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          }
+          Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $lines -Encoding ascii
+      - name: Upload verified installable
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: itech-voice-${{ env.HEX_VERSION }}-windows-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
