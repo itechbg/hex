@@ -1356,11 +1356,25 @@ mod tests {
             [0, 0, 0, 128],
             "outside carries the dim alpha"
         );
-        let outside = plate.as_chunks::<4>().0.iter().filter(|p| p[3] == 128).count();
-        let inside = plate.as_chunks::<4>().0.iter().filter(|p| p[3] == 0).count();
+        let outside = plate
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] == 128)
+            .count();
+        let inside = plate
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[3] == 0)
+            .count();
         assert!(outside > 0 && inside > 0);
         assert!(
-            plate.as_chunks::<4>().0.iter().any(|p| p[3] > 0 && p[3] < 128),
+            plate
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|p| p[3] > 0 && p[3] < 128),
             "the rounded edge is anti-aliased"
         );
         assert!(
