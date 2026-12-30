@@ -45,4 +45,3 @@ pub(super) fn load() -> Result<Zeroizing<Vec<u8>>, String> {
     }
     Ok(secret)
 }
-
