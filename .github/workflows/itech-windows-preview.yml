@@ -79,7 +79,16 @@ jobs:
         run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
       - name: Desktop and provider regression checks
         shell: bash
-        run: scripts/check --release --profile ci
+        run: |
+          # Keep long native/test compiles observable without touching audio.
+          (
+            while sleep 60; do
+              powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command 'Get-Process cargo,rustc,link,cl,cmake,ninja,cargo-nextest,hex* -ErrorAction SilentlyContinue | Select-Object Name,CPU,WorkingSet64 | Format-Table -AutoSize'
+            done
+          ) &
+          compiler_monitor_pid=$!
+          trap 'kill "$compiler_monitor_pid" 2>/dev/null || true' EXIT
+          scripts/check --release --profile ci
       - name: Require reviewed source inputs
         run: git diff --exit-code
       - name: Build preview and console launcher
