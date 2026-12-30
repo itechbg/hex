@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)] [string]$Version
 )
 $ErrorActionPreference = 'Stop'
+# The cloud-gate check below intentionally expects a native exit code of 1.
+$PSNativeCommandUseErrorActionPreference = $false
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_OS -ne 'Windows' -or -not $env:RUNNER_TEMP) {
     throw 'Install/uninstall smoke tests are restricted to disposable GitHub Windows runners.'
 }
@@ -93,3 +95,4 @@ if ((Get-Content -Raw -LiteralPath (Join-Path $supportPath 'keep-on-uninstall'))
 }
 Assert-Isolated
 Write-Host 'PASS: version, data isolation, install, reinstall, uninstall, and retained user data.'
+exit 0
