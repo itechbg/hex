@@ -127,7 +127,10 @@ mod tests {
     #[test]
     fn cancellation_beats_a_late_successful_response() {
         let result = session().finish(Ok(transcript("late".into())), true);
-        assert_eq!(result.err().as_deref(), Some(super::super::remote_worker::CANCELLED));
+        assert_eq!(
+            result.err().as_deref(),
+            Some(super::super::remote_worker::CANCELLED)
+        );
     }
 
     #[test]

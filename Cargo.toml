@@ -185,6 +185,7 @@ rune-kit = { git = "https://github.com/anomalyco/rune.git", rev = "e63ebe867d439
 rune-theme-opencode = { git = "https://github.com/anomalyco/rune.git", rev = "e63ebe867d439027cacc81372c9931802c8ef512" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+itech-google-speech = { path = "crates/google-speech" }
 arboard = { version = "3.6.1", default-features = false, features = ["image-data"] }
 # The Schannel connector `net::tls12` builds; the same crate and version ureq
 # already uses for TLS, so nothing new is compiled.
@@ -200,6 +201,7 @@ windows-sys = { version = "0.61.2", features = [
   "Win32_Security",
   "Win32_Security_Authentication_Identity",
   "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
   "Win32_System_DataExchange",

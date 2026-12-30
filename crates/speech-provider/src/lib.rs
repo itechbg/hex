@@ -153,7 +153,8 @@ impl Session {
         let mut id = NEXT_SESSION.load(Ordering::Relaxed);
         loop {
             let next = id.checked_add(1).ok_or(Failure::InvalidConfig)?;
-            match NEXT_SESSION.compare_exchange_weak(id, next, Ordering::Relaxed, Ordering::Relaxed) {
+            match NEXT_SESSION.compare_exchange_weak(id, next, Ordering::Relaxed, Ordering::Relaxed)
+            {
                 Ok(_) => break,
                 Err(current) => id = current,
             }
