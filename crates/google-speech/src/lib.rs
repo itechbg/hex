@@ -1,10 +1,10 @@
 //! Google Cloud Speech-to-Text V2 transport, invoked by Hex's net adapter.
 //! No credentials, audio, responses or transcripts are logged or persisted.
 
-mod response;
-mod stream;
 #[cfg(windows)]
 pub mod protected_store;
+mod response;
+mod stream;
 
 use google_cloud_auth::credentials::{Credentials, service_account};
 use google_cloud_speech_v2::model::{

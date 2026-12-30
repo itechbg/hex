@@ -15,6 +15,12 @@ pub fn is_local_build() -> bool {
 /// The Windows fork never shares settings, models, discovery, or logs with Hex.
 pub const DATA_FOLDER: &str = if cfg!(windows) { "itech-voice" } else { "hex" };
 
+pub const SUPPORT_DIR_ENV: &str = if cfg!(windows) {
+    "ITECH_VOICE_APPLICATION_SUPPORT_DIR"
+} else {
+    "HEX_APPLICATION_SUPPORT_DIR"
+};
+
 /// Whether this is a macOS `Hex Test.app` build (`HEX_TEST_BUILD=1`), which
 /// keeps its data, settings, and user config apart from the installed Hex.
 pub fn is_macos_test_build() -> bool {
@@ -32,7 +38,7 @@ pub fn app_name() -> &'static str {
 }
 
 pub fn support_dir() -> Result<PathBuf> {
-    if let Some(path) = std::env::var_os("HEX_APPLICATION_SUPPORT_DIR") {
+    if let Some(path) = std::env::var_os(SUPPORT_DIR_ENV) {
         return Ok(path.into());
     }
     let data =
@@ -89,7 +95,7 @@ fn machine_local(cell: &std::sync::OnceLock<PathBuf>, name: &str) -> Result<Path
 /// `%LOCALAPPDATA%\hex` on Windows, unless a data folder is chosen for this
 /// run (`HEX_APPLICATION_SUPPORT_DIR`); elsewhere none.
 fn local_support_dir() -> Option<PathBuf> {
-    if !cfg!(windows) || std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_some() {
+    if !cfg!(windows) || std::env::var_os(SUPPORT_DIR_ENV).is_some() {
         return None;
     }
     std::env::var_os("LOCALAPPDATA")

@@ -29,6 +29,8 @@ Settings and History live in `%APPDATA%\itech-voice`; models and logs live in
 `%USERPROFILE%\.config\itech-voice`. Uninstall preserves these user files.
 The official Hex install and its settings are separate. Avoid running both
 apps with the same dictation shortcut at the same time.
+Windows previews use `ITECH_VOICE_APPLICATION_SUPPORT_DIR` for an explicit
+data override and ignore Hex's `HEX_APPLICATION_SUPPORT_DIR` override.
 
 Automatic updates and adoption of legacy Hex installations are disabled in
 this fork. Install subsequent preview builds manually from this repository.

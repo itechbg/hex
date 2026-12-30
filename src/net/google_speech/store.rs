@@ -3,13 +3,12 @@
 use std::io::Read;
 use std::path::PathBuf;
 
-
 use zeroize::Zeroizing;
 
 fn path() -> Result<PathBuf, String> {
-    crate::app_paths::data_dir()
-        .map(|root| root.join("itech-voice").join("google-service-account.dpapi"))
-        .ok_or_else(|| "The user data folder is unavailable".into())
+    crate::app_paths::support_dir()
+        .map(|root| root.join("google-service-account.dpapi"))
+        .map_err(|_| "The user data folder is unavailable".into())
 }
 
 pub(super) fn present() -> bool {
@@ -35,7 +34,9 @@ pub(super) fn load() -> Result<Zeroizing<Vec<u8>>, String> {
     }
     let file = std::fs::File::open(path).map_err(|_| "Import Google credentials first")?;
     let mut encrypted = Vec::new();
-    file.take(65_537).read_to_end(&mut encrypted).map_err(|_| "Could not read protected Google credentials")?;
+    file.take(65_537)
+        .read_to_end(&mut encrypted)
+        .map_err(|_| "Could not read protected Google credentials")?;
     if encrypted.len() > 65_536 {
         return Err("Protected Google credential file is too large".into());
     }

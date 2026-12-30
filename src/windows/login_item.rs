@@ -159,7 +159,8 @@ mod tests {
     fn a_manual_upgrade_moves_launch_at_login_to_the_current_version() {
         let support = Path::new(r"C:\Users\Jürgen\AppData\Roaming\hex");
         let running = support.join(r"versions\3.4.0\itech-voice.exe");
-        let old = r#""C:\Users\Jürgen\AppData\Roaming\hex\versions\3.3.0\itech-voice.exe" app --hidden"#;
+        let old =
+            r#""C:\Users\Jürgen\AppData\Roaming\hex\versions\3.3.0\itech-voice.exe" app --hidden"#;
         let moves = |command: &str, executable: &Path, current: Option<&str>| {
             starts_another_version(command, executable, support, current)
         };

@@ -114,7 +114,7 @@ const APP_INSTANCE_EVENT: &str = r"Local\itech.voice.app";
 /// default one, which keeps the default event.
 fn custom_root() -> Option<std::path::PathBuf> {
     let canonical = |path: std::path::PathBuf| path.canonicalize().unwrap_or(path);
-    let root = canonical(std::env::var_os("HEX_APPLICATION_SUPPORT_DIR")?.into());
+    let root = canonical(std::env::var_os(crate::app_paths::SUPPORT_DIR_ENV)?.into());
     let default = crate::app_paths::data_dir()
         .map(|data| canonical(data.join(crate::app_paths::DATA_FOLDER)));
     (default.as_ref() != Some(&root)).then_some(root)

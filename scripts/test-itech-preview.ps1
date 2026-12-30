@@ -17,7 +17,7 @@ $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $shortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\iTech Voice Preview.lnk'
 $hexShortcutPath = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Hex.lnk'
 if ((Test-Path -LiteralPath $installPath) -or (Test-Path -LiteralPath $hexPath) -or
-    (Test-Path -LiteralPath $supportPath) -or (Test-Path -LiteralPath $hexShortcutPath)) {
+    (Test-Path -LiteralPath $hexShortcutPath) -or (Test-Path -LiteralPath (Join-Path $supportPath 'keep-on-uninstall'))) {
     throw 'The smoke test requires a fresh runner profile.'
 }
 New-Item -ItemType Directory -Force -Path $hexPath, $hexLocalPath, $supportPath | Out-Null
@@ -56,6 +56,8 @@ if (-not (Test-Path -LiteralPath $guiPath) -or -not (Test-Path -LiteralPath $sho
 }
 $reported = & $consolePath --version
 if ($LASTEXITCODE -ne 0 -or $reported -notmatch [regex]::Escape($Version)) { throw 'Installed version mismatch.' }
+# An inherited Hex override must not redirect this fork into official data.
+$env:HEX_APPLICATION_SUPPORT_DIR = $hexPath
 $identity = & $consolePath preview-info | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $identity.application -ne 'iTech Voice' -or
     -not $identity.official_updates_disabled -or

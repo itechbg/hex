@@ -14,8 +14,14 @@ pub(super) fn preview_info() -> u8 {
         }))
     })();
     match paths {
-        Ok(value) => { println!("{value}"); 0 }
-        Err(_) => { eprintln!("itech-voice: application paths are unavailable"); 1 }
+        Ok(value) => {
+            println!("{value}");
+            0
+        }
+        Err(_) => {
+            eprintln!("itech-voice: application paths are unavailable");
+            1
+        }
     }
 }
 
@@ -23,9 +29,7 @@ pub(super) fn preview_info() -> u8 {
 pub enum Command {
     /// Validate and encrypt a service-account JSON file for this Windows user.
     /// Does not contact Google or change the selected dictation provider.
-    ImportCredentials {
-        file: PathBuf,
-    },
+    ImportCredentials { file: PathBuf },
     /// Show whether a protected credential document has been imported.
     Status,
     /// Stream a short 16 kHz mono PCM WAV in real time; print only final text.
@@ -54,23 +58,25 @@ pub(super) fn run(command: Command) -> u8 {
 }
 
 fn run_inner(command: Command) -> Result<Option<String>, String> {
-    let settings = crate::app_settings::AppSettings::load()
-        .map_err(|_| "Could not load the Labs settings")?;
+    let settings =
+        crate::app_settings::AppSettings::load().map_err(|_| "Could not load the Labs settings")?;
     if !crate::app_settings::remote_dictation_available(&settings) {
-        return Err("Enable Labs > Remote dictation before using experimental Google speech".into());
+        return Err(
+            "Enable Labs > Remote dictation before using experimental Google speech".into(),
+        );
     }
     match command {
         Command::ImportCredentials { file } => {
             crate::net::google_speech::import(&file)?;
-            Ok(Some("Google credentials imported with Windows user protection".into()))
+            Ok(Some(
+                "Google credentials imported with Windows user protection".into(),
+            ))
         }
-        Command::Status => {
-            Ok(Some(if crate::net::google_speech::configured() {
-                "Google credentials are configured; connection has not been tested".into()
-            } else {
-                "Google credentials are not configured".into()
-            }))
-        }
+        Command::Status => Ok(Some(if crate::net::google_speech::configured() {
+            "Google credentials are configured; connection has not been tested".into()
+        } else {
+            "Google credentials are not configured".into()
+        })),
         Command::Transcribe { wav, allow_cloud } => {
             if !allow_cloud {
                 return Err("Sending audio requires --allow-cloud".into());

@@ -33,7 +33,9 @@ fn main() {
     let hex = match std::env::current_exe().map(|path| locate(&path)) {
         Ok(Some(hex)) => hex,
         _ => {
-            eprintln!("itech-voice: couldn't find itech-voice.exe; reinstall iTech Voice from the fork's build artifacts");
+            eprintln!(
+                "itech-voice: couldn't find itech-voice.exe; reinstall iTech Voice from the fork's build artifacts"
+            );
             std::process::exit(1);
         }
     };
@@ -114,7 +116,10 @@ fn locate(console: &std::path::Path) -> Option<std::path::PathBuf> {
         && version
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b".+_-".contains(&byte));
-    let current = support.join("versions").join(version).join("itech-voice.exe");
+    let current = support
+        .join("versions")
+        .join(version)
+        .join("itech-voice.exe");
     (named && current.is_file()).then_some(current)
 }
 

@@ -10,9 +10,9 @@ use std::io::Write;
 pub(crate) mod annotate_read;
 mod completions;
 mod embedded;
-mod human;
 #[cfg(target_os = "windows")]
 mod google_speech;
+mod human;
 mod launch;
 mod local_models;
 mod meeting_import;

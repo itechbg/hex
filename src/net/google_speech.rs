@@ -13,21 +13,28 @@ use tokio::sync::{mpsc, watch};
 use zeroize::Zeroizing;
 
 fn runtime() -> Result<tokio::runtime::Runtime, String> {
-    tokio::runtime::Builder::new_current_thread().enable_all().build()
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
         .map_err(|_| "Could not start the Google speech network worker".into())
 }
 
 fn configuration(secret: &[u8]) -> Result<Config, String> {
     let document: serde_json::Value = serde_json::from_slice(secret)
         .map_err(|_| "Google credential document is not valid JSON")?;
-    let project = document["project_id"].as_str().ok_or("Google credentials have no project ID")?;
+    let project = document["project_id"]
+        .as_str()
+        .ok_or("Google credentials have no project ID")?;
     Config::new(project.into()).map_err(|error| error.to_string())
 }
 
 pub(crate) fn import(file: &Path) -> Result<(), String> {
-    let file = std::fs::File::open(file).map_err(|_| "Could not open the selected Google credential file")?;
+    let file = std::fs::File::open(file)
+        .map_err(|_| "Could not open the selected Google credential file")?;
     let mut secret = Zeroizing::new(Vec::new());
-    file.take(32 * 1024 + 1).read_to_end(&mut secret).map_err(|_| "Could not read Google credentials")?;
+    file.take(32 * 1024 + 1)
+        .read_to_end(&mut secret)
+        .map_err(|_| "Could not read Google credentials")?;
     if secret.len() > 32 * 1024 {
         return Err("Google credential document is too large".into());
     }
@@ -47,34 +54,52 @@ pub(crate) fn configured() -> bool {
 pub(crate) fn transcribe(file: &Path) -> Result<String, String> {
     let secret = store::load()?;
     let config = configuration(&secret)?;
-    let reader = hound::WavReader::open(file).map_err(|_| "Could not read the selected WAV file")?;
+    let reader =
+        hound::WavReader::open(file).map_err(|_| "Could not read the selected WAV file")?;
     let spec = reader.spec();
-    if spec.channels != 1 || spec.sample_rate != 16_000 || spec.bits_per_sample != 16
-        || spec.sample_format != hound::SampleFormat::Int {
+    if spec.channels != 1
+        || spec.sample_rate != 16_000
+        || spec.bits_per_sample != 16
+        || spec.sample_format != hound::SampleFormat::Int
+    {
         return Err("The Google streaming diagnostic needs a 16 kHz, mono, 16-bit PCM WAV".into());
     }
     if reader.duration() > 16_000 * 230 {
         return Err("Use a WAV shorter than 230 seconds for this experimental diagnostic".into());
     }
-    let audio: Result<Vec<f32>, _> = reader.into_samples::<i16>()
-        .map(|sample| sample.map(|sample| f32::from(sample) / 32768.0)).collect();
+    let audio: Result<Vec<f32>, _> = reader
+        .into_samples::<i16>()
+        .map(|sample| sample.map(|sample| f32::from(sample) / 32768.0))
+        .collect();
     let audio = audio.map_err(|_| "The WAV contains invalid audio samples")?;
     runtime()?.block_on(drive(config, secret, audio))
 }
 
-async fn drive(config: Config, secret: Zeroizing<Vec<u8>>, audio: Vec<f32>) -> Result<String, String> {
+async fn drive(
+    config: Config,
+    secret: Zeroizing<Vec<u8>>,
+    audio: Vec<f32>,
+) -> Result<String, String> {
     let mut session = Session::new(itech_speech::Config {
         provider: "google-cloud-speech-v2".into(),
         language: LANGUAGE.into(),
         format: AudioFormat::F32Mono16Khz,
-        capabilities: Capabilities { interim_results: true },
+        capabilities: Capabilities {
+            interim_results: true,
+        },
         limits: Limits::default(),
-    }).map_err(|error| error.to_string())?;
+    })
+    .map_err(|error| error.to_string())?;
     let (commands, command_input) = mpsc::channel(CHANNEL_CAPACITY);
     let (events, mut event_input) = mpsc::channel(CHANNEL_CAPACITY);
     let (cancel, cancel_input) = watch::channel(false);
     let worker = tokio::spawn(itech_google_speech::run(
-        config, secret.to_vec(), session.id(), command_input, events, cancel_input,
+        config,
+        secret.to_vec(),
+        session.id(),
+        command_input,
+        events,
+        cancel_input,
     ));
     drop(secret);
     let mut clock = tokio::time::interval(Duration::from_millis(200));
