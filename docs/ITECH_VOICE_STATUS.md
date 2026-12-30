@@ -22,9 +22,9 @@ The existing [Check Windows workflow](../.github/workflows/check-windows.yml)
 was dispatched on `dev` at the source baseline:
 
 - [Baseline run 52806053660](https://github.com/itechbg/hex/actions/runs/52806053660)
-- x64 with Vulkan: running.
+- x64 with Vulkan: failed at Clippy with 29 inherited warnings treated as errors.
 - ARM64 with CPU inference: running.
-- Overall result: pending; no passing baseline is claimed.
+- Overall result: no passing baseline is claimed. The ARM64 job is still pending.
 - No local Rust build, SDK installation or application launch was used.
 
 The workflow has read-only repository permissions, actions pinned by commit,
@@ -59,9 +59,9 @@ The following findings are from the pinned source, not a live microphone test.
 | Persisted remote choices | [app_settings/remote_transcription.rs](../src/app_settings/remote_transcription.rs) | Preserve the existing Labs gate, managed-policy checks and explicit routing defaults. |
 | Existing remote secrets | [remote/secrets.rs](../src/transcription/remote/secrets.rs) | This is an owner-only JSON file, not the OS credential store required for new cloud credentials. |
 
-### First implementation slice after the baseline
+### First implementation slice
 
-Add a provider-neutral session contract and simulated provider tests before
+Implement a provider-neutral session contract and simulated provider tests before
 connecting a real service or exposing new UI:
 
 1. Pin provider capabilities, language and audio format at session creation.
@@ -90,8 +90,14 @@ documentation during that integration; no Google endpoint is implemented here.
 | --- | --- |
 | M0 recovery decision | Resolved: restart from the fork, as requested by the owner. |
 | M0 baseline and CI hardening | In progress; baseline results and the remaining CI changes are outstanding. |
-| M1 provider sessions | Source audit complete; implementation follows the baseline. |
+| M1 provider sessions | Session core implemented in PR #3; remote verification and application integration are outstanding. |
 | M2 Google streaming Bulgarian | Not started. |
 | M3 other providers | Not started; ElevenLabs excluded. |
 | M4 independent application and release | Not started; current Hex artifacts are not side-by-side iTech Voice releases. |
 
+
+## Implementation started
+
+- [PR #2](https://github.com/itechbg/hex/pull/2) fixes the inherited Windows all-target Clippy failures. The x64 job has passed formatting and Clippy in [run 52809142615](https://github.com/itechbg/hex/actions/runs/52809142615); full tests and the release build are still pending.
+- [PR #3](https://github.com/itechbg/hex/pull/3) adds the dependency-free speech-session core with 19 synthetic tests. It bounds audio/text, orders final segments, preserves repeated words, handles cancellation and finish deadlines, and rejects callbacks from older recordings. Formatting passed in [run 52810373377](https://github.com/itechbg/hex/actions/runs/52810373377); compilation and tests are pending.
+- The independent core does not change Hex recognition, UI, routing, paste, settings or History behavior. Provider workers, credential storage, Labs integration and the live Google adapter remain to be built. M1 is not complete.
