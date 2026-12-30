@@ -91,7 +91,7 @@ documentation during that integration; no Google endpoint is implemented here.
 | M0 recovery decision | Resolved: restart from the fork, as requested by the owner. |
 | M0 baseline and CI hardening | In progress; baseline results and the remaining CI changes are outstanding. |
 | M1 provider sessions | Session core implemented in PR #3; remote verification and application integration are outstanding. |
-| M2 Google streaming Bulgarian | Not started. |
+| M2 Google streaming Bulgarian | Official SDK transport and opt-in WAV diagnostic implemented in draft PR #3; hotkey/Settings routing and live validation remain. |
 | M3 other providers | Not started; ElevenLabs excluded. |
 | M4 independent application and release | Not started; current Hex artifacts are not side-by-side iTech Voice releases. |
 
@@ -101,3 +101,13 @@ documentation during that integration; no Google endpoint is implemented here.
 - [PR #2](https://github.com/itechbg/hex/pull/2) fixes the inherited Windows all-target Clippy failures. The x64 job has passed formatting and Clippy in [run 52809142615](https://github.com/itechbg/hex/actions/runs/52809142615); full tests and the release build are still pending.
 - [PR #3](https://github.com/itechbg/hex/pull/3) adds the dependency-free speech-session core with 19 synthetic tests. It bounds audio/text, orders final segments, preserves repeated words, handles cancellation and finish deadlines, and rejects callbacks from older recordings. Formatting passed in [run 52810373377](https://github.com/itechbg/hex/actions/runs/52810373377); compilation and tests are pending.
 - The independent core does not change Hex recognition, UI, routing, paste, settings or History behavior. Provider workers, credential storage, Labs integration and the live Google adapter remain to be built. M1 is not complete.
+
+## Google backend and credential setup
+
+PR #3 now includes the official Google Cloud Speech-to-Text V2 transport (Bulgarian, Chirp 3, EU), bounded audio messages, interim/final normalization, and an opt-in Windows WAV diagnostic. Existing remote dictation output is connected to the provider-session core.
+
+The owner explicitly approved the fork-specific provider CI workflow. Its first Google run, 52834017139, passed all 25 synthetic provider tests. The final review gate failed because generated lockfile and formatter changes had not yet been committed; those artifacts have been reviewed and retained. The new Windows DPAPI test and application integration are not yet verified on the current revision. Latest verification is queued while GitHub reports degraded Actions performance. No live Google request, microphone test, installer or signed release is claimed.
+
+[Credential setup instructions](https://github.com/itechbg/hex/blob/feature/itech-voice-provider-sessions/docs/ITECH_GOOGLE_SETUP.md) cover browser-only Cloud project setup, the Cloud Speech Client role and private JSON import. Real keys must stay outside chat, GitHub and CI. The compiled import path protects credentials for the Windows user in a separate iTech Voice folder.
+
+Global-shortcut Google streaming, Settings import/connection controls, long-session rollover and independent app packaging remain outstanding. PR #2 was closed because all its fixes are included in PR #3.
