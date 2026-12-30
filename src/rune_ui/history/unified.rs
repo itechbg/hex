@@ -130,7 +130,7 @@ type MarkedCache = HashMap<
 >;
 #[cfg(not(target_os = "macos"))]
 #[derive(Default)]
-struct MarkedCache;
+struct MarkedCache {}
 
 fn capture_rows(s: &Sources, now: u64, cache: &mut MarkedCache) -> FileRows {
     let files = if s.library || s.recordings {

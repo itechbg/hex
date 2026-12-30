@@ -561,6 +561,8 @@ pub(crate) struct HudStartSpec {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+// The native controller constructs these commands only on macOS capture builds.
+#[cfg_attr(not(all(target_os = "macos", hex_capture)), allow(dead_code))]
 pub(crate) enum HudCommandBody {
     Preview(HudPreviewConfig),
     StopPreview,
@@ -625,6 +627,8 @@ pub(crate) struct HudPending {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+// Other platforms compile this protocol for HUD fixtures, without an engine.
+#[cfg_attr(not(all(target_os = "macos", hex_capture)), allow(dead_code))]
 pub(crate) enum HudAckBody {
     Preview,
     PreviewStopped,
