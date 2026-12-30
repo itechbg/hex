@@ -602,7 +602,8 @@ mod tests {
         let config = parse_scrawl_config(
             &serde_json::json!({"routing": {"terminals": {
                 (board.clone()): "ses_b", "~/code/hex": "~/code/hex", "~": "ses_h", (root): "ses_r"
-            }}}).to_string(),
+            }}})
+            .to_string(),
         );
         assert_eq!(config.terminals.len(), 4, "kept as written");
         let home = crate::user_dirs::home_dir().unwrap();

@@ -1630,7 +1630,11 @@ mod session_lookup {
         let command = if cfg!(windows) {
             let mut command = Command::new("powershell.exe");
             command.args([
-                "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command",
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
                 "[Console]::Error.Write(('x' * 200000)); [Console]::Out.Write('ok'); exit 3",
             ]);
             command
@@ -1900,7 +1904,8 @@ mod host_transport {
         )
         .unwrap();
         let canonical = crate::bundle::plain_path(bundle.canonicalize().unwrap())
-            .display().to_string();
+            .display()
+            .to_string();
 
         for mapped in [Some("/mnt/c/captures/fixture.scrawl"), None] {
             let hook = Fake::new(Some((200, r#"{"data":{"id":"msg_fixture"}}"#)), mapped);

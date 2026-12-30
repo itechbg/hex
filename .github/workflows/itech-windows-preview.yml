@@ -23,7 +23,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  components:
+    uses: ./.github/workflows/itech-provider-checks.yml
   windows-x64:
+    needs: components
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -75,6 +78,8 @@ jobs:
             Cargo.lock
           retention-days: 7
           if-no-files-found: error
+      - name: Require reviewed source inputs
+        run: git diff --exit-code
       - name: Lint desktop, providers, and console
         run: cargo clippy --locked --release --workspace --all-targets -- -D warnings
       - name: Desktop and provider regression checks
@@ -89,8 +94,6 @@ jobs:
           compiler_monitor_pid=$!
           trap 'kill "$compiler_monitor_pid" 2>/dev/null || true' EXIT
           scripts/check --release --profile ci
-      - name: Require reviewed source inputs
-        run: git diff --exit-code
       - name: Build preview and console launcher
         shell: pwsh
         run: |

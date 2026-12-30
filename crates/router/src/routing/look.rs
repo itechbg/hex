@@ -2178,7 +2178,10 @@ mod tests {
     fn the_session_open_in_the_captured_tui_comes_first() {
         // The pane works in OTHER's folder, but its title shows BOARD: the session wins.
         let live = look_at_pane(opencode_pane("/q", "OC | BOARD"), Vec::new);
-        assert_eq!(live.terminal.as_deref(), Some(Path::new(&crate::fixture_folder("/q"))));
+        assert_eq!(
+            live.terminal.as_deref(),
+            Some(Path::new(&crate::fixture_folder("/q")))
+        );
         let open = live
             .clues
             .iter()
@@ -2226,7 +2229,10 @@ mod tests {
         );
         assert!(!live.clues.iter().any(|c| c.source == Source::Title));
         assert!(live.clues.iter().any(|c| c.source == Source::Terminal));
-        assert_eq!(live.terminal.as_deref(), Some(Path::new(&crate::fixture_folder("/p/board"))));
+        assert_eq!(
+            live.terminal.as_deref(),
+            Some(Path::new(&crate::fixture_folder("/p/board")))
+        );
     }
 
     #[test]
@@ -2251,7 +2257,10 @@ mod tests {
     #[test]
     fn a_terminal_rule_sends_a_folders_captures_by_itself() {
         fn terminals() -> Vec<(String, PathBuf)> {
-            vec![(crate::fixture_folder("/p"), PathBuf::from(crate::fixture_folder("/p/board")))]
+            vec![(
+                crate::fixture_folder("/p"),
+                PathBuf::from(crate::fixture_folder("/p/board")),
+            )]
         }
         let pane = Pane {
             cwd: Some(crate::fixture_folder("/p/tools").into()),
