@@ -7,7 +7,15 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+
+static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
+
+/// Local routing identity, not a credential. Never reuse an earlier session's
+/// event channel or identity when starting a new recording.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SessionId(u64);
 
 /// Audio accepted by this contract, after the application's resampler.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -96,8 +104,16 @@ pub enum Event {
         finalized: bool,
     },
     /// Sent only after audio has drained and the provider has finalized it.
-    Complete { segment_count: u32 },
+    Complete {
+        segment_count: u32,
+    },
     Failed(Failure),
+}
+
+/// Every provider callback carries the identity captured when it started.
+pub struct ProviderEvent {
+    pub session_id: SessionId,
+    pub event: Event,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -113,6 +129,7 @@ struct Segment {
 }
 
 pub struct Session {
+    id: SessionId,
     config: Config,
     status: Status,
     audio: VecDeque<f32>,
@@ -133,7 +150,11 @@ impl Session {
         {
             return Err(Failure::InvalidConfig);
         }
+        let id = NEXT_SESSION
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
+            .map_err(|_| Failure::InvalidConfig)?;
         Ok(Self {
+            id: SessionId(id),
             config,
             status: Status::Recording,
             audio: VecDeque::new(),
@@ -146,6 +167,10 @@ impl Session {
 
     pub fn config(&self) -> &Config {
         &self.config
+    }
+
+    pub fn id(&self) -> SessionId {
+        self.id
     }
 
     pub fn status(&self) -> Status {
@@ -205,12 +230,15 @@ impl Session {
         }
     }
 
-    pub fn apply(&mut self, event: Event, now: Instant) -> Update {
+    pub fn apply(&mut self, event: ProviderEvent, now: Instant) -> Update {
+        if event.session_id != self.id {
+            return Update::Ignored;
+        }
         self.tick(now);
         if !self.active() {
             return Update::Ignored;
         }
-        match event {
+        match event.event {
             Event::Segment {
                 id,
                 revision,

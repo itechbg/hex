@@ -25,21 +25,32 @@ fn segment(id: u32, revision: u32, text: &str, finalized: bool) -> Event {
     }
 }
 
+fn feed(session: &mut Session, event: Event, now: Instant) -> Update {
+    let session_id = session.id();
+    session.apply(ProviderEvent { session_id, event }, now)
+}
+
 fn complete(session: &mut Session, count: u32, now: Instant) {
     session.request_finish(now);
-    session.apply(Event::Complete { segment_count: count }, now);
+    feed(
+        session,
+        Event::Complete {
+            segment_count: count,
+        },
+        now,
+    );
 }
 
 #[test]
 fn revised_partials_are_display_only_and_final_text_is_handed_off_once() {
     let now = Instant::now();
     let mut session = session();
-    session.apply(segment(0, 0, "Проб", false), now);
+    feed(&mut session, segment(0, 0, "Проб", false), now);
     assert_eq!(session.preview(), "Проб");
     assert_eq!(session.take_outcome(), None);
-    session.apply(segment(0, 1, "Проба", false), now);
+    feed(&mut session, segment(0, 1, "Проба", false), now);
     assert_eq!(session.preview(), "Проба");
-    session.apply(segment(0, 1, "Проба", true), now);
+    feed(&mut session, segment(0, 1, "Проба", true), now);
     assert_eq!(session.take_outcome(), None);
     complete(&mut session, 1, now);
     assert_eq!(session.status(), Status::Complete);
@@ -58,7 +69,7 @@ fn out_of_order_finals_keep_intentional_repeated_words() {
         segment(1, 0, "да", true),
         segment(1, 0, "да", true),
     ] {
-        session.apply(event, now);
+        feed(&mut session, event, now);
     }
     complete(&mut session, 3, now);
     assert_eq!(session.take_outcome(), Some(Ok("да да работи".into())));
@@ -68,13 +79,13 @@ fn out_of_order_finals_keep_intentional_repeated_words() {
 fn stale_revisions_and_late_partials_do_not_replace_final_text() {
     let now = Instant::now();
     let mut session = session();
-    session.apply(segment(0, 3, "final", true), now);
+    feed(&mut session, segment(0, 3, "final", true), now);
     for event in [
         segment(0, 2, "old", true),
         segment(0, 4, "late partial", false),
         segment(0, 3, "final", true),
     ] {
-        assert_eq!(session.apply(event, now), Update::Ignored);
+        assert_eq!(feed(&mut session, event, now), Update::Ignored);
     }
     assert_eq!(session.preview(), "final");
     complete(&mut session, 1, now);
@@ -86,10 +97,13 @@ fn conflicting_final_or_equal_revision_fails_without_delivering_text() {
     let now = Instant::now();
     for finalized in [false, true] {
         let mut session = session();
-        session.apply(segment(0, 1, "first", finalized), now);
-        session.apply(segment(0, 1, "conflict", true), now);
+        feed(&mut session, segment(0, 1, "first", finalized), now);
+        feed(&mut session, segment(0, 1, "conflict", true), now);
         assert_eq!(session.preview(), "");
-        assert_eq!(session.take_outcome(), Some(Err(Failure::ConflictingSegment)));
+        assert_eq!(
+            session.take_outcome(),
+            Some(Err(Failure::ConflictingSegment))
+        );
     }
 }
 
@@ -115,7 +129,10 @@ fn non_finite_and_out_of_range_audio_never_reaches_a_provider() {
     for invalid in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 1.1, -1.1] {
         let mut session = session();
         session.push_audio(&[-1.0, 0.0, 1.0]).unwrap();
-        assert_eq!(session.push_audio(&[0.2, invalid]), Err(Failure::InvalidAudio));
+        assert_eq!(
+            session.push_audio(&[0.2, invalid]),
+            Err(Failure::InvalidAudio)
+        );
         assert!(session.take_audio(10).is_empty());
         assert_eq!(session.take_outcome(), Some(Err(Failure::InvalidAudio)));
     }
@@ -129,7 +146,7 @@ fn finish_drains_accepted_audio_and_refuses_new_audio() {
     assert!(session.request_finish(now));
     assert_eq!(session.push_audio(&[0.3]), Err(Failure::Closed));
     assert_eq!(session.take_audio(10), [0.1, 0.2]);
-    session.apply(segment(0, 0, "done", true), now);
+    feed(&mut session, segment(0, 0, "done", true), now);
     complete(&mut session, 1, now);
     assert_eq!(session.take_outcome(), Some(Ok("done".into())));
 }
@@ -138,12 +155,18 @@ fn finish_drains_accepted_audio_and_refuses_new_audio() {
 fn completion_cannot_skip_queued_audio_or_an_explicit_stop() {
     let now = Instant::now();
     let mut recording = session();
-    recording.apply(Event::Complete { segment_count: 0 }, now);
-    assert_eq!(recording.take_outcome(), Some(Err(Failure::UnexpectedCompletion)));
+    feed(&mut recording, Event::Complete { segment_count: 0 }, now);
+    assert_eq!(
+        recording.take_outcome(),
+        Some(Err(Failure::UnexpectedCompletion))
+    );
     let mut queued = session();
     queued.push_audio(&[0.1]).unwrap();
     complete(&mut queued, 0, now);
-    assert_eq!(queued.take_outcome(), Some(Err(Failure::UnexpectedCompletion)));
+    assert_eq!(
+        queued.take_outcome(),
+        Some(Err(Failure::UnexpectedCompletion))
+    );
 }
 
 #[test]
@@ -155,9 +178,12 @@ fn missing_segments_and_unfinalized_hypotheses_refuse_delivery() {
         (segment(0, 0, "missing next", true), 2),
     ] {
         let mut session = session();
-        session.apply(event, now);
+        feed(&mut session, event, now);
         complete(&mut session, count, now);
-        assert_eq!(session.take_outcome(), Some(Err(Failure::MissingFinalSegment)));
+        assert_eq!(
+            session.take_outcome(),
+            Some(Err(Failure::MissingFinalSegment))
+        );
         assert_eq!(session.preview(), "");
     }
 }
@@ -166,7 +192,7 @@ fn missing_segments_and_unfinalized_hypotheses_refuse_delivery() {
 fn cancelling_during_finish_ignores_all_late_provider_events() {
     let now = Instant::now();
     let mut session = session();
-    session.apply(segment(0, 0, "visible", false), now);
+    feed(&mut session, segment(0, 0, "visible", false), now);
     session.push_audio(&[0.1]).unwrap();
     session.request_finish(now);
     session.cancel();
@@ -175,7 +201,7 @@ fn cancelling_during_finish_ignores_all_late_provider_events() {
         Event::Complete { segment_count: 1 },
         Event::Failed(Failure::Transport),
     ] {
-        assert_eq!(session.apply(event, now), Update::Ignored);
+        assert_eq!(feed(&mut session, event, now), Update::Ignored);
     }
     assert_eq!(session.preview(), "");
     assert_eq!(session.queued_audio_samples(), 0);
@@ -194,7 +220,11 @@ fn repeated_stop_does_not_extend_the_finish_deadline() {
     assert!(!session.request_finish(now + Duration::from_secs(1)));
     session.tick(now + Duration::from_secs(1));
     assert_eq!(session.status(), Status::Finishing);
-    session.apply(Event::Complete { segment_count: 0 }, now + Duration::from_secs(2));
+    feed(
+        &mut session,
+        Event::Complete { segment_count: 0 },
+        now + Duration::from_secs(2),
+    );
     assert_eq!(session.take_outcome(), Some(Err(Failure::FinishTimeout)));
     assert_eq!(session.preview(), "");
 }
@@ -203,11 +233,14 @@ fn repeated_stop_does_not_extend_the_finish_deadline() {
 fn completed_outcome_cannot_be_overwritten_or_delivered_again() {
     let now = Instant::now();
     let mut session = session();
-    session.apply(segment(0, 0, "saved", true), now);
+    feed(&mut session, segment(0, 0, "saved", true), now);
     complete(&mut session, 1, now);
     session.cancel();
     session.shutdown();
-    assert_eq!(session.apply(Event::Failed(Failure::Transport), now), Update::Ignored);
+    assert_eq!(
+        feed(&mut session, Event::Failed(Failure::Transport), now),
+        Update::Ignored
+    );
     assert_eq!(session.take_outcome(), Some(Ok("saved".into())));
     complete(&mut session, 1, now);
     assert_eq!(session.take_outcome(), None);
@@ -219,11 +252,11 @@ fn failure_and_shutdown_clear_audio_and_preview_without_implicit_fallback() {
     for failure in [Failure::Transport, Failure::Shutdown] {
         let mut session = session();
         session.push_audio(&[0.1]).unwrap();
-        session.apply(segment(0, 0, "provisional", false), now);
+        feed(&mut session, segment(0, 0, "provisional", false), now);
         if failure == Failure::Shutdown {
             session.shutdown();
         } else {
-            session.apply(Event::Failed(failure), now);
+            feed(&mut session, Event::Failed(failure), now);
         }
         assert_eq!(session.config().provider, "simulated");
         assert_eq!(session.config().language, "bg-BG");
@@ -240,9 +273,9 @@ fn transcript_bounds_count_utf8_bytes_and_inserted_separators() {
     let mut settings = config();
     settings.limits.transcript_bytes = 5;
     let mut session = Session::new(settings).ok().unwrap();
-    session.apply(segment(0, 0, "да", true), now);
+    feed(&mut session, segment(0, 0, "да", true), now);
     assert_eq!(session.preview(), "да");
-    session.apply(segment(1, 0, "a", true), now);
+    feed(&mut session, segment(1, 0, "a", true), now);
     assert_eq!(session.take_outcome(), Some(Err(Failure::TranscriptLimit)));
 }
 
@@ -252,9 +285,9 @@ fn replacing_a_partial_releases_its_previous_byte_budget() {
     let mut settings = config();
     settings.limits.transcript_bytes = 5;
     let mut session = Session::new(settings).ok().unwrap();
-    session.apply(segment(0, 0, "abcde", false), now);
-    session.apply(segment(0, 1, "a", true), now);
-    session.apply(segment(1, 0, "bcd", true), now);
+    feed(&mut session, segment(0, 0, "abcde", false), now);
+    feed(&mut session, segment(0, 1, "a", true), now);
+    feed(&mut session, segment(1, 0, "bcd", true), now);
     complete(&mut session, 2, now);
     assert_eq!(session.take_outcome(), Some(Ok("a bcd".into())));
 }
@@ -265,13 +298,16 @@ fn segment_ids_and_capabilities_are_enforced_before_accepting_text() {
     let mut settings = config();
     settings.limits.segments = 1;
     let mut bounded = Session::new(settings).ok().unwrap();
-    bounded.apply(segment(1, 0, "outside", true), now);
+    feed(&mut bounded, segment(1, 0, "outside", true), now);
     assert_eq!(bounded.take_outcome(), Some(Err(Failure::SegmentLimit)));
     let mut settings = config();
     settings.capabilities.interim_results = false;
     let mut final_only = Session::new(settings).ok().unwrap();
-    final_only.apply(segment(0, 0, "interim", false), now);
-    assert_eq!(final_only.take_outcome(), Some(Err(Failure::UnsupportedInterim)));
+    feed(&mut final_only, segment(0, 0, "interim", false), now);
+    assert_eq!(
+        final_only.take_outcome(),
+        Some(Err(Failure::UnsupportedInterim))
+    );
 }
 
 #[test]
@@ -282,10 +318,40 @@ fn silent_finish_is_empty_and_new_sessions_do_not_inherit_ids_or_text() {
     assert_eq!(silent.take_outcome(), Some(Ok(String::new())));
     for text in ["first", "second"] {
         let mut next = session();
-        next.apply(segment(0, 0, text, true), now);
+        feed(&mut next, segment(0, 0, text, true), now);
         complete(&mut next, 1, now);
         assert_eq!(next.take_outcome(), Some(Ok(text.into())));
     }
+}
+
+#[test]
+fn events_from_a_previous_recording_cannot_change_a_new_session() {
+    let now = Instant::now();
+    let mut previous = session();
+    let old_id = previous.id();
+    previous.cancel();
+    let mut next = session();
+    assert_ne!(old_id, next.id());
+    for event in [
+        segment(0, 0, "old recording", true),
+        Event::Complete { segment_count: 1 },
+        Event::Failed(Failure::Transport),
+    ] {
+        let update = next.apply(
+            ProviderEvent {
+                session_id: old_id,
+                event,
+            },
+            now,
+        );
+        assert_eq!(update, Update::Ignored);
+    }
+    assert_eq!(next.status(), Status::Recording);
+    assert_eq!(next.preview(), "");
+    assert_eq!(next.take_outcome(), None);
+    feed(&mut next, segment(0, 0, "new recording", true), now);
+    complete(&mut next, 1, now);
+    assert_eq!(next.take_outcome(), Some(Ok("new recording".into())));
 }
 
 #[test]
@@ -297,10 +363,22 @@ fn invalid_configuration_is_rejected_without_starting_a_session() {
     settings.language.clear();
     assert_eq!(Session::new(settings).err(), Some(Failure::InvalidConfig));
     for limits in [
-        Limits { audio_samples: 0, ..Limits::default() },
-        Limits { segments: 0, ..Limits::default() },
-        Limits { transcript_bytes: 0, ..Limits::default() },
-        Limits { finish_timeout: Duration::ZERO, ..Limits::default() },
+        Limits {
+            audio_samples: 0,
+            ..Limits::default()
+        },
+        Limits {
+            segments: 0,
+            ..Limits::default()
+        },
+        Limits {
+            transcript_bytes: 0,
+            ..Limits::default()
+        },
+        Limits {
+            finish_timeout: Duration::ZERO,
+            ..Limits::default()
+        },
     ] {
         let mut settings = config();
         settings.limits = limits;

@@ -10,6 +10,8 @@ capabilities. Its audio queue rejects overflow without waiting. The adapter
 drains audio and supplies segment events with session-local IDs and revisions.
 Revised interim text replaces previous hypotheses. Final segments are immutable
 and assembled in ID order, preserving intentional repetitions across segments.
+Each provider event also carries its recording's unique local session ID, so
+a delayed callback from an earlier recording cannot alter the next one.
 
 An explicit stop closes audio input and starts a deadline. Completion requires
 all queued audio to drain and every declared segment to be final. Cancellation,
