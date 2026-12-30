@@ -3,6 +3,7 @@
 #
 #   scripts/check                 fmt, clippy, then every test
 #   scripts/check meeting::query  fmt, then only the tests matching the filters
+#   scripts/check --speech        provider crates only, without the desktop SDKs
 #
 # Tests run through cargo-nextest (.config/nextest.toml): each test is its own
 # process, and one that hangs is killed and reported by name. Exit codes:
@@ -25,6 +26,16 @@ if [[ "$(uname -s)" == Darwin ]]; then
     packages=(-p "hex@${pkgid##*[#@]}" -p scrawl-router -p scrawl-capture -p capture-core)
 fi
 
+features=(--features onnx-benchmark)
+if [[ "${1:-}" == --speech ]]; then
+    shift
+    packages=(-p itech-speech)
+    if [[ -f crates/google-speech/Cargo.toml ]]; then
+        packages+=(-p itech-google-speech)
+    fi
+    features=()
+fi
+
 stage() {
     printf '\n==> %s\n' "$1"
 }
@@ -41,7 +52,7 @@ python3 scripts/check-nix-git-pins.py || exit 14
 
 if [[ $# -eq 0 ]]; then
     stage "clippy"
-    cargo clippy --locked "${packages[@]}" --all-targets --features onnx-benchmark -- -D warnings || exit 11
+    cargo clippy --locked "${packages[@]}" --all-targets "${features[@]}" -- -D warnings || exit 11
 fi
 
 export HEX_NO_AUDIO=1
