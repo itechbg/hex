@@ -26,7 +26,15 @@ pub async fn run(
     events: mpsc::Sender<ProviderEvent>,
     cancel: watch::Receiver<bool>,
 ) -> Result<(), Error> {
-    let result = run_inner(config, credential_json, session_id, commands, &events, cancel).await;
+    let result = run_inner(
+        config,
+        credential_json,
+        session_id,
+        commands,
+        &events,
+        cancel,
+    )
+    .await;
     if let Err(error) = result {
         let failure = match error {
             Error::Cancelled => Failure::Cancelled,
@@ -127,11 +135,18 @@ async fn run_inner(
     }
 }
 
-async fn emit(events: &mpsc::Sender<ProviderEvent>, session_id: SessionId, event: Event) -> Result<(), Error> {
-    timeout(Duration::from_secs(1), events.send(ProviderEvent { session_id, event }))
-        .await
-        .map_err(|_| Error::ReceiverClosed)?
-        .map_err(|_| Error::ReceiverClosed)
+async fn emit(
+    events: &mpsc::Sender<ProviderEvent>,
+    session_id: SessionId,
+    event: Event,
+) -> Result<(), Error> {
+    timeout(
+        Duration::from_secs(1),
+        events.send(ProviderEvent { session_id, event }),
+    )
+    .await
+    .map_err(|_| Error::ReceiverClosed)?
+    .map_err(|_| Error::ReceiverClosed)
 }
 
 async fn cancelled(cancel: &mut watch::Receiver<bool>) {

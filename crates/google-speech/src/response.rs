@@ -15,7 +15,10 @@ impl Mapper {
         self.next_final
     }
 
-    pub(crate) fn events(&mut self, response: StreamingRecognizeResponse) -> Result<Vec<Event>, Error> {
+    pub(crate) fn events(
+        &mut self,
+        response: StreamingRecognizeResponse,
+    ) -> Result<Vec<Event>, Error> {
         if response.results.len() > 64 {
             return Err(Error::Protocol);
         }
@@ -33,8 +36,11 @@ impl Mapper {
                 return Err(Error::Protocol);
             }
             if result.is_final {
-                let offset = result.result_end_offset.map(|end| (end.seconds(), end.nanos()));
-                if let (Some(offset), Some((previous, previous_text))) = (offset, &self.last_final) {
+                let offset = result
+                    .result_end_offset
+                    .map(|end| (end.seconds(), end.nanos()));
+                if let (Some(offset), Some((previous, previous_text))) = (offset, &self.last_final)
+                {
                     if offset < *previous || (offset == *previous && text == *previous_text) {
                         continue;
                     }
@@ -79,7 +85,8 @@ mod tests {
                 "isFinal": final_result,
                 "resultEndOffset": offset
             }]
-        })).unwrap()
+        }))
+        .unwrap()
     }
 
     #[test]
@@ -87,9 +94,16 @@ mod tests {
         let mut mapper = Mapper::default();
         for (offset, id) in [("1s", 0), ("2s", 1)] {
             let events = mapper.events(response("да", true, offset)).unwrap();
-            assert!(matches!(&events[0], Event::Segment { id: actual, finalized: true, .. } if *actual == id));
+            assert!(
+                matches!(&events[0], Event::Segment { id: actual, finalized: true, .. } if *actual == id)
+            );
         }
-        assert!(mapper.events(response("да", true, "2s")).unwrap().is_empty());
+        assert!(
+            mapper
+                .events(response("да", true, "2s"))
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(mapper.count(), 2);
     }
 
@@ -98,7 +112,14 @@ mod tests {
         let mut mapper = Mapper::default();
         for text in ["те", "тест"] {
             let events = mapper.events(response(text, false, "1s")).unwrap();
-            assert!(matches!(&events[0], Event::Segment { id: 0, finalized: false, .. }));
+            assert!(matches!(
+                &events[0],
+                Event::Segment {
+                    id: 0,
+                    finalized: false,
+                    ..
+                }
+            ));
         }
         assert_eq!(mapper.count(), 0);
     }

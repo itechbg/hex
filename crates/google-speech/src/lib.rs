@@ -6,8 +6,8 @@ mod stream;
 
 use google_cloud_auth::credentials::{Credentials, service_account};
 use google_cloud_speech_v2::model::{
-    ExplicitDecodingConfig, RecognitionConfig, RecognitionFeatures,
-    StreamingRecognitionConfig, StreamingRecognitionFeatures, StreamingRecognizeRequest,
+    ExplicitDecodingConfig, RecognitionConfig, RecognitionFeatures, StreamingRecognitionConfig,
+    StreamingRecognitionFeatures, StreamingRecognizeRequest,
     explicit_decoding_config::AudioEncoding,
 };
 
@@ -37,7 +37,9 @@ impl std::fmt::Display for Error {
         let message = match self {
             Self::Configuration => "Google Cloud project ID is invalid",
             Self::Credentials => "Google service-account credentials are invalid",
-            Self::Connection => "Google speech connection failed; check credentials, billing and network",
+            Self::Connection => {
+                "Google speech connection failed; check credentials, billing and network"
+            }
             Self::InvalidAudio => "Google speech received invalid or oversized audio",
             Self::Cancelled => "Google speech was cancelled",
             Self::Timeout => "Google speech timed out",
@@ -61,8 +63,13 @@ impl Config {
     pub fn new(project: String) -> Result<Self, Error> {
         let valid = (6..=30).contains(&project.len())
             && project.as_bytes()[0].is_ascii_lowercase()
-            && project.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric)
-            && project.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+            && project
+                .as_bytes()
+                .last()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            && project
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
         if !valid {
             return Err(Error::Configuration);
         }
@@ -87,7 +94,10 @@ impl Config {
             .set_config(recognition)
             .set_streaming_features(StreamingRecognitionFeatures::new().set_interim_results(true));
         StreamingRecognizeRequest::new()
-            .set_recognizer(format!("projects/{}/locations/eu/recognizers/_", self.project))
+            .set_recognizer(format!(
+                "projects/{}/locations/eu/recognizers/_",
+                self.project
+            ))
             .set_streaming_config(streaming)
     }
 }
@@ -104,13 +114,24 @@ pub fn credentials(bytes: &[u8], config: &Config) -> Result<Credentials, Error> 
         return Err(Error::Credentials);
     }
     let mut sanitized = serde_json::Map::new();
-    for field in ["project_id", "client_email", "private_key_id", "private_key"] {
-        let text = value[field].as_str().filter(|text| !text.is_empty()).ok_or(Error::Credentials)?;
+    for field in [
+        "project_id",
+        "client_email",
+        "private_key_id",
+        "private_key",
+    ] {
+        let text = value[field]
+            .as_str()
+            .filter(|text| !text.is_empty())
+            .ok_or(Error::Credentials)?;
         sanitized.insert(field.into(), text.into());
     }
     sanitized.insert("type".into(), "service_account".into());
     sanitized.insert("universe_domain".into(), "googleapis.com".into());
-    sanitized.insert("token_uri".into(), "https://oauth2.googleapis.com/token".into());
+    sanitized.insert(
+        "token_uri".into(),
+        "https://oauth2.googleapis.com/token".into(),
+    );
     service_account::Builder::new(sanitized.into())
         .with_universe_domain("googleapis.com")
         .build()
@@ -137,7 +158,14 @@ mod tests {
 
     #[test]
     fn project_ids_cannot_inject_recognizer_paths_or_endpoints() {
-        for project in ["", "short", "../project", "UPPERCASE", "valid-project/other", "project-"] {
+        for project in [
+            "",
+            "short",
+            "../project",
+            "UPPERCASE",
+            "valid-project/other",
+            "project-",
+        ] {
             assert!(Config::new(project.into()).is_err());
         }
         assert!(Config::new("voice-fixture-123".into()).is_ok());
@@ -151,7 +179,15 @@ mod tests {
         let recognition = request.streaming_config().unwrap().config.as_ref().unwrap();
         assert_eq!(recognition.model, MODEL);
         assert_eq!(recognition.language_codes, [LANGUAGE]);
-        assert!(request.streaming_config().unwrap().streaming_features.as_ref().unwrap().interim_results);
+        assert!(
+            request
+                .streaming_config()
+                .unwrap()
+                .streaming_features
+                .as_ref()
+                .unwrap()
+                .interim_results
+        );
     }
 
     #[test]
@@ -159,13 +195,20 @@ mod tests {
         assert_eq!(encode(&[-1.0, 0.0, 1.0]).unwrap(), [0, 128, 0, 0, 255, 127]);
         assert!(encode(&vec![0.1; AUDIO_SAMPLES_PER_MESSAGE]).unwrap().len() < 15_000);
         assert_eq!(encode(&[f32::NAN]).err(), Some(Error::InvalidAudio));
-        assert_eq!(encode(&vec![0.0; AUDIO_SAMPLES_PER_MESSAGE + 1]).err(), Some(Error::InvalidAudio));
+        assert_eq!(
+            encode(&vec![0.0; AUDIO_SAMPLES_PER_MESSAGE + 1]).err(),
+            Some(Error::InvalidAudio)
+        );
     }
 
     #[test]
     fn malformed_or_wrong_project_credentials_fail_without_a_network_request() {
         let config = Config::new("voice-fixture-123".into()).unwrap();
-        for bytes in [b"not json".as_slice(), b"{}".as_slice(), b"{\"type\":\"authorized_user\"}".as_slice()] {
+        for bytes in [
+            b"not json".as_slice(),
+            b"{}".as_slice(),
+            b"{\"type\":\"authorized_user\"}".as_slice(),
+        ] {
             assert!(credentials(bytes, &config).is_err());
         }
     }

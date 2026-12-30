@@ -69,6 +69,12 @@ fn crypt(bytes: &[u8], protect: bool) -> Result<Vec<u8>, String> {
     if success == 0 {
         return Err("Windows could not protect or unlock Google credentials for this user".into());
     }
+    if output.pbData.is_null() || output.cbData == 0 {
+        // SAFETY: LocalFree accepts null; any non-null pointer here is owned
+        // by the successful DPAPI call even if no bytes were returned.
+        unsafe { let _ = LocalFree(output.pbData.cast()); }
+        return Err("Windows returned an empty protected credential document".into());
+    }
     // SAFETY: A successful DPAPI call owns exactly cbData bytes at pbData.
     // Copy them, clear the native allocation, and release it with LocalFree.
     let result = unsafe {
