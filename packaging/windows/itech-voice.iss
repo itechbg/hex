@@ -43,6 +43,7 @@ Source: "{#Console}"; DestDir: "{app}"; DestName: "itech-voice.com"; Flags: igno
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\docs\ITECH_PREVIEW.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\docs\ITECH_GOOGLE_SETUP.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\iTech Voice Preview"; Filename: "{app}\itech-voice.exe"; Parameters: "app"; WorkingDir: "{app}"; Comment: "iTech Voice preview, based on Hex"
