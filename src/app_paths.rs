@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use color_eyre::eyre::{Result, eyre};
 use tracing_subscriber::fmt::writer::MakeWriterExt;
 
-/// Whether this is a local build (`HEX_LOCAL_BUILD=1`): made from a checkout
-/// for its owner's own machine, so it never checks for or offers updates.
+/// Local builds and the isolated Windows fork never check for or offer
+/// official Hex updates. Windows previews are updated manually.
 pub fn is_local_build() -> bool {
     cfg!(windows) || option_env!("HEX_LOCAL_BUILD") == Some("1")
 }

@@ -3,7 +3,8 @@
 This experimental integration uses Google Cloud Speech-to-Text V2, not a
 Gemini/AI Studio API key. Billing must be enabled. Start with a separate
 Windows test machine and a small recording you consent to send to Google.
-The compiled fork is not yet a separately installable iTech Voice release.
+Use the isolated [iTech Voice Preview](ITECH_PREVIEW.md) from a successful
+Windows preview workflow run.
 
 ## Browser-only credential setup
 
@@ -32,9 +33,10 @@ not invoke Cargo or install developer tools. Turn on **Labs > Remote
 dictation** in that fork before using them.
 
 ```powershell
-itech-voice.com google-speech import-credentials "C:\private\google-speech.json"
-itech-voice.com google-speech status
-itech-voice.com google-speech transcribe "C:\private\consented-short-sample.wav" --allow-cloud
+$voice = Join-Path $env:LOCALAPPDATA 'Programs\iTech Voice\itech-voice.com'
+& $voice google-speech import-credentials "C:\private\google-speech.json"
+& $voice google-speech status
+& $voice google-speech transcribe "C:\private\consented-short-sample.wav" --allow-cloud
 ```
 
 Import validates the JSON and signing key without contacting Google, then
@@ -50,6 +52,6 @@ prints only the final transcript. Audio is sent only by the explicit
 `transcribe ... --allow-cloud` command. It does not open the microphone,
 paste text, save History, or change Hex's default local model.
 
-Global-shortcut routing, Settings connection controls, long-session rollover,
-and the separate application identity are not complete yet. Do not describe
+Google global-shortcut routing, Settings connection controls, and long-session
+rollover are not complete yet. Do not describe
 this diagnostic as the completed live-dictation feature.
