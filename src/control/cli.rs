@@ -10,6 +10,8 @@ use std::io::Write;
 pub(crate) mod annotate_read;
 mod completions;
 mod embedded;
+#[cfg(target_os = "windows")]
+mod google_speech;
 mod human;
 mod launch;
 mod local_models;
@@ -39,6 +41,17 @@ pub struct Output {
 /// The control commands at the top of `hex`.
 #[derive(Subcommand, Debug)]
 pub enum ControlCli {
+    /// Experimental Google Cloud Speech-to-Text setup and streaming diagnostic.
+    #[cfg(target_os = "windows")]
+    #[command(hide = true)]
+    GoogleSpeech {
+        #[command(subcommand)]
+        command: google_speech::Command,
+    },
+    /// Report preview identity without starting the app or opening audio.
+    #[cfg(windows)]
+    #[command(hide = true)]
+    PreviewInfo,
     /// Show what the running Hex is doing.
     ///
     /// Recording, meeting, model, features, permissions, window, version,
@@ -433,6 +446,10 @@ pub fn finish(code: u8) -> ! {
 /// only `completions` asks for it, so no other command pays for it.
 pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8 {
     match command {
+        #[cfg(target_os = "windows")]
+        ControlCli::GoogleSpeech { command } => google_speech::run(command),
+        #[cfg(windows)]
+        ControlCli::PreviewInfo => google_speech::preview_info(),
         ControlCli::Status { output } => send(ControlCommand::Status, output),
         ControlCli::Start { output } => launch::start(output),
         ControlCli::Quit { force, output } => send(ControlCommand::Quit { force }, output),

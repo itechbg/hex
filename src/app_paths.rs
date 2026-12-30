@@ -6,11 +6,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use color_eyre::eyre::{Result, eyre};
 use tracing_subscriber::fmt::writer::MakeWriterExt;
 
-/// Whether this is a local build (`HEX_LOCAL_BUILD=1`): made from a checkout
-/// for its owner's own machine, so it never checks for or offers updates.
+/// Local builds and the isolated Windows fork never check for or offer
+/// official Hex updates. Windows previews are updated manually.
 pub fn is_local_build() -> bool {
-    option_env!("HEX_LOCAL_BUILD") == Some("1")
+    cfg!(windows) || option_env!("HEX_LOCAL_BUILD") == Some("1")
 }
+
+/// The Windows fork never shares settings, models, discovery, or logs with Hex.
+pub const DATA_FOLDER: &str = if cfg!(windows) { "itech-voice" } else { "hex" };
+
+pub const SUPPORT_DIR_ENV: &str = if cfg!(windows) {
+    "ITECH_VOICE_APPLICATION_SUPPORT_DIR"
+} else {
+    "HEX_APPLICATION_SUPPORT_DIR"
+};
 
 /// Whether this is a macOS `Hex Test.app` build (`HEX_TEST_BUILD=1`), which
 /// keeps its data, settings, and user config apart from the installed Hex.
@@ -29,7 +38,7 @@ pub fn app_name() -> &'static str {
 }
 
 pub fn support_dir() -> Result<PathBuf> {
-    if let Some(path) = std::env::var_os("HEX_APPLICATION_SUPPORT_DIR") {
+    if let Some(path) = std::env::var_os(SUPPORT_DIR_ENV) {
         return Ok(path.into());
     }
     let data =
@@ -37,7 +46,7 @@ pub fn support_dir() -> Result<PathBuf> {
     let folder = if is_macos_test_build() {
         "hex-test"
     } else {
-        "hex"
+        DATA_FOLDER
     };
     Ok(data.join(folder))
 }
@@ -86,12 +95,12 @@ fn machine_local(cell: &std::sync::OnceLock<PathBuf>, name: &str) -> Result<Path
 /// `%LOCALAPPDATA%\hex` on Windows, unless a data folder is chosen for this
 /// run (`HEX_APPLICATION_SUPPORT_DIR`); elsewhere none.
 fn local_support_dir() -> Option<PathBuf> {
-    if !cfg!(windows) || std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_some() {
+    if !cfg!(windows) || std::env::var_os(SUPPORT_DIR_ENV).is_some() {
         return None;
     }
     std::env::var_os("LOCALAPPDATA")
         .filter(|value| !value.is_empty())
-        .map(|local| PathBuf::from(local).join("hex"))
+        .map(|local| PathBuf::from(local).join(DATA_FOLDER))
 }
 
 /// `local`, after moving `roaming` there if only `roaming` exists. A move that
@@ -250,7 +259,7 @@ pub fn pictures_dir() -> PathBuf {
 /// Where Labs › Screenshots saves by default: `<Pictures>/Hex`
 /// (`~/Pictures/Hex` on macOS).
 pub fn screenshots_dir() -> PathBuf {
-    pictures_dir().join("Hex")
+    pictures_dir().join(if cfg!(windows) { "iTech Voice" } else { "Hex" })
 }
 
 /// The Windows profile `USERPROFILE` names, when it is not the signed-in
@@ -303,7 +312,7 @@ pub fn audio_dir() -> Option<PathBuf> {
 
 fn user_config_dir_in(home: &std::path::Path, test_build: bool) -> PathBuf {
     home.join(".config")
-        .join(if test_build { "hex-test" } else { "hex" })
+        .join(if test_build { "hex-test" } else { DATA_FOLDER })
 }
 
 #[cfg(test)]
@@ -368,7 +377,7 @@ mod tests {
         let home = std::path::Path::new("/Users/alex");
         assert_eq!(
             user_config_dir_in(home, false),
-            home.join(".config").join("hex")
+            home.join(".config").join(DATA_FOLDER)
         );
         assert_eq!(
             user_config_dir_in(home, true),
@@ -379,8 +388,9 @@ mod tests {
     #[test]
     fn default_screenshots_folder_lives_under_pictures_hex() {
         let dir = screenshots_dir();
-        assert_eq!(dir, pictures_dir().join("Hex"));
-        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Hex"));
+        let name = if cfg!(windows) { "iTech Voice" } else { "Hex" };
+        assert_eq!(dir, pictures_dir().join(name));
+        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some(name));
         assert_ne!(
             dir.file_name().and_then(|n| n.to_str()),
             Some("Desktop"),

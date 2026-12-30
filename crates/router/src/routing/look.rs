@@ -2113,8 +2113,9 @@ mod tests {
 
     /// OpenCode's TUI in `folder` under `title`, started on `ses_other`.
     fn opencode_pane(folder: &str, title: &str) -> Pane {
+        let folder = crate::fixture_folder(folder);
         Pane {
-            cwd: Some(folder.into()),
+            cwd: Some(folder.clone().into()),
             title: title.into(),
             foreground: Some(Foreground {
                 name: "opencode-cli".into(),
@@ -2126,6 +2127,15 @@ mod tests {
 
     /// A look at Ghostty showing `pane`, with `terminals` as `routing.terminals`.
     fn look_at_pane(pane: Pane, terminals: fn() -> Vec<(String, PathBuf)>) -> Live {
+        fn native_api(path: &str, _: Duration) -> Result<Vec<u8>> {
+            crate::opencode::fake_api::serve(
+                &[
+                    session("ses_board", "BOARD", &crate::fixture_folder("/p/board"), 10),
+                    session("ses_other", "OTHER", &crate::fixture_folder("/q"), 20),
+                ],
+                path,
+            )
+        }
         fn pane_sense(id: &str, _: Option<i32>) -> Option<Pane> {
             (id == GHOSTTY).then(|| PANE.with(|p| p.borrow().clone()))?
         }
@@ -2134,7 +2144,7 @@ mod tests {
             hooks: Hooks {
                 sdk: no_sdk,
                 listener_dir: listener,
-                api,
+                api: native_api,
             },
             tab: |_, _, _| None,
             own_port: tailnet,
@@ -2168,7 +2178,10 @@ mod tests {
     fn the_session_open_in_the_captured_tui_comes_first() {
         // The pane works in OTHER's folder, but its title shows BOARD: the session wins.
         let live = look_at_pane(opencode_pane("/q", "OC | BOARD"), Vec::new);
-        assert_eq!(live.terminal.as_deref(), Some(Path::new("/q")));
+        assert_eq!(
+            live.terminal.as_deref(),
+            Some(Path::new(&crate::fixture_folder("/q")))
+        );
         let open = live
             .clues
             .iter()
@@ -2216,7 +2229,10 @@ mod tests {
         );
         assert!(!live.clues.iter().any(|c| c.source == Source::Title));
         assert!(live.clues.iter().any(|c| c.source == Source::Terminal));
-        assert_eq!(live.terminal.as_deref(), Some(Path::new("/p/board")));
+        assert_eq!(
+            live.terminal.as_deref(),
+            Some(Path::new(&crate::fixture_folder("/p/board")))
+        );
     }
 
     #[test]
@@ -2241,10 +2257,13 @@ mod tests {
     #[test]
     fn a_terminal_rule_sends_a_folders_captures_by_itself() {
         fn terminals() -> Vec<(String, PathBuf)> {
-            vec![("/p".into(), PathBuf::from("/p/board"))]
+            vec![(
+                crate::fixture_folder("/p"),
+                PathBuf::from(crate::fixture_folder("/p/board")),
+            )]
         }
         let pane = Pane {
-            cwd: Some("/p/tools".into()),
+            cwd: Some(crate::fixture_folder("/p/tools").into()),
             title: "zsh".into(),
             foreground: None,
         };

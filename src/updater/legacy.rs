@@ -49,6 +49,10 @@ pub fn will_take_over() -> bool {
 /// The legacy data folder and the managed one, when this executable runs
 /// from the legacy version layout.
 fn legacy_install() -> Option<(PathBuf, PathBuf)> {
+    // A fork must never adopt, rewrite, or relaunch an official Hex install.
+    if cfg!(windows) {
+        return None;
+    }
     let data = dirs::data_dir()?;
     let executable = std::env::current_exe().ok()?;
     let legacy = legacy_root(&executable, &data)?;

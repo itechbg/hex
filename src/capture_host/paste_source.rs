@@ -77,12 +77,14 @@ fn compute_binding(
     #[cfg(not(unix))]
     {
         h.update(meta.len().to_le_bytes());
-        let modified = meta
-            .modified()
+        // Writing the receipt itself changes a Windows directory's modified
+        // time. Creation time stays fixed for that directory's lifetime.
+        let created = meta
+            .created()
             .ok()
             .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |elapsed| elapsed.as_nanos());
-        h.update(modified.to_le_bytes());
+        h.update(created.to_le_bytes());
     }
     h.update(generation);
     h.update(ready_at.to_le_bytes());

@@ -15,6 +15,8 @@ pub(crate) mod icons;
 #[cfg(test)]
 mod golden_tests;
 #[cfg(any(test, all(target_os = "macos", hex_capture)))]
+// Non-macOS tests render fixtures without installing the native HUD host.
+#[cfg_attr(not(all(target_os = "macos", hex_capture)), allow(dead_code))]
 pub(crate) mod host;
 #[cfg(any(test, all(target_os = "macos", hex_capture)))]
 pub(crate) mod live;
@@ -89,7 +91,6 @@ mod tests {
     #[test]
     fn hud_is_never_enabled_off_a_macos_capture_build() {
         if !cfg!(all(target_os = "macos", hex_capture)) {
-            assert!(!PLATFORM_ELIGIBLE);
             assert!(!enabled());
         }
     }

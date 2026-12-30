@@ -28,6 +28,17 @@ pub use routing::undo::{Report as UndoReport, Sent, Undone};
 
 use env::Env;
 
+/// Synthetic absolute folders for host-path tests on either platform.
+#[cfg(test)]
+pub(crate) fn fixture_folder(path: &str) -> String {
+    assert!(path.starts_with('/'));
+    if cfg!(windows) {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
 /// The router with a host's settings and folders. Cheap to clone; every call runs with these
 /// settings, on the caller's thread and the threads it starts.
 #[derive(Clone)]

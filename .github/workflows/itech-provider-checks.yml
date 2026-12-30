@@ -1,0 +1,64 @@
+name: iTech Voice provider checks
+
+on:
+  workflow_call:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/speech-provider/**"
+      - "crates/google-speech/**"
+      - "crates/router/**"
+      - "scripts/check"
+      - ".github/workflows/itech-provider-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itech-providers-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  providers:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: itech-providers
+          cache-on-failure: true
+      - uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32
+        with:
+          tool: cargo-nextest
+      - name: Record toolchain
+        run: rustc -Vv
+      - name: Resolve the dependency lockfile
+        run: cargo check -p itech-speech
+      - name: Format source on the remote runner
+        run: |
+          cargo fmt --all
+          git diff --binary > provider-format.patch
+      - name: Keep the resolved inputs for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: provider-inputs-${{ github.sha }}
+          path: |
+            Cargo.lock
+            provider-format.patch
+          retention-days: 3
+          if-no-files-found: error
+      - name: Provider formatting, lints and tests
+        shell: bash
+        run: scripts/check --speech
+      - name: Require the reviewed lockfile
+        run: git diff --exit-code

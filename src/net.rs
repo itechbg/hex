@@ -18,6 +18,8 @@
 
 mod download;
 mod families;
+#[cfg(target_os = "windows")]
+pub(crate) mod google_speech;
 mod proxy;
 #[cfg(any(target_os = "windows", test))]
 mod proxy_sign_in;

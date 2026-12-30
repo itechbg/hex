@@ -37,10 +37,10 @@ const DEFAULT_LANGUAGE: &str = "en";
 
 #[derive(Parser)]
 #[command(
-    name = "hex",
+    name = "itech-voice",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
-    about = "Local Hex dictation for Windows",
+    about = "iTech Voice: local dictation for Windows, based on Hex",
     long_about = "Local Hex dictation for Windows.\n\n\
         Control commands (status, dictation, settings, model, window, …) drive the one running \
         Hex over its owner-only pipe and never launch it, except `start` and `restart`. Every \

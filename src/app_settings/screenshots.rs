@@ -1458,7 +1458,7 @@ mod tests {
         assert_eq!(default_folder, crate::app_paths::screenshots_dir());
         assert_eq!(
             default_folder.file_name().and_then(|n| n.to_str()),
-            Some("Hex")
+            Some(if cfg!(windows) { "iTech Voice" } else { "Hex" })
         );
         assert_eq!(
             default_folder

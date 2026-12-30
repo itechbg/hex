@@ -6,15 +6,17 @@ default-run = "hex"
 license = "MIT"
 repository = "https://github.com/anomalyco/hex"
 
-# Crates imported from Scrawl live under `crates/`. Plain `cargo build` and
-# `cargo test` still select only Hex; pass `--workspace` or `-p` for the others.
+# Crates imported from Scrawl live under `crates/`. Default commands select
+# Hex and the dependency-free speech contract; pass `--workspace` for the others.
 # `crates/capture` and `crates/capture-core` are excluded so `--workspace`
 # never builds them: they compile only as the macOS, Linux, and Windows dependencies
 # of Annotate, and `-p scrawl-capture` / `-p capture-core` test and lint
 # them. The root package is a member without being listed; listing "." would
 # defeat `exclude`.
 [workspace]
-members = ["crates/console", "crates/router"]
+members = ["crates/console", "crates/router", "crates/speech-provider", "crates/google-speech"]
+# Keep the provider contract's tests in the existing desktop check workflows.
+default-members = [".", "crates/speech-provider"]
 exclude = ["crates/capture", "crates/capture-core"]
 
 [[test]]
@@ -61,6 +63,7 @@ transcribe-cpp = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e
 transcribe-cpp-sys = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
 transcribe-cpp-types = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
 [dependencies]
+itech-speech = { path = "crates/speech-provider" }
 # The Transport trait in `opencode-ai` uses `bytes::Bytes` and `futures_core::Stream`;
 # both are already in Cargo.lock through Rune, so they add no crate.
 bytes = "1"
@@ -182,6 +185,7 @@ rune-kit = { git = "https://github.com/anomalyco/rune.git", rev = "e63ebe867d439
 rune-theme-opencode = { git = "https://github.com/anomalyco/rune.git", rev = "e63ebe867d439027cacc81372c9931802c8ef512" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+itech-google-speech = { path = "crates/google-speech" }
 arboard = { version = "3.6.1", default-features = false, features = ["image-data"] }
 # The Schannel connector `net::tls12` builds; the same crate and version ureq
 # already uses for TLS, so nothing new is compiled.
@@ -197,6 +201,7 @@ windows-sys = { version = "0.61.2", features = [
   "Win32_Security",
   "Win32_Security_Authentication_Identity",
   "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
   "Win32_System_DataExchange",
