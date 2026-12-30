@@ -11,10 +11,15 @@ $executablePath = (Resolve-Path -LiteralPath $Executable).Path
 $consolePath = (Resolve-Path -LiteralPath $Console).Path
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $outputPath = (Resolve-Path -LiteralPath $OutDir).Path
-$compilerPath = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path -LiteralPath $compilerPath)) {
+$compilerPath = @(
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+    (Get-Command ISCC.exe -ErrorAction SilentlyContinue | ForEach-Object Source)
+) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -First 1
+if (-not $compilerPath) {
     throw 'The hosted Windows image must provide Inno Setup 6. No local SDK installation is performed.'
 }
+Write-Host "Packaging with Inno Setup $((Get-Item -LiteralPath $compilerPath).VersionInfo.ProductVersion)"
 $rootPath = Split-Path -Parent $PSScriptRoot
 $installerPath = Join-Path $rootPath 'packaging\windows\itech-voice.iss'
 & $compilerPath /Qp "/DAppVersion=$Version" "/DExecutable=$executablePath" "/DConsole=$consolePath" "/DOutputDir=$outputPath" $installerPath
