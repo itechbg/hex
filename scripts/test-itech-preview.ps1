@@ -68,6 +68,16 @@ if ($LASTEXITCODE -ne 0 -or $identity.application -ne 'iTech Voice' -or
 }
 & $consolePath google-speech --help | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The Google diagnostic CLI is missing.' }
+# Exercise the compiled cloud gate with a fresh settings root and no secrets.
+$env:ITECH_VOICE_APPLICATION_SUPPORT_DIR = Join-Path $env:RUNNER_TEMP 'itech-cloud-gate'
+$gateMessage = (& $consolePath google-speech status 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 1 -or $gateMessage -notmatch 'Enable Labs > Remote dictation') {
+    throw 'The Google diagnostic must refuse to run when its Labs feature is off.'
+}
+if (Test-Path -LiteralPath (Join-Path $env:ITECH_VOICE_APPLICATION_SUPPORT_DIR 'google-service-account.dpapi')) {
+    throw 'The disabled diagnostic created a credential document.'
+}
+Remove-Item Env:\ITECH_VOICE_APPLICATION_SUPPORT_DIR
 Assert-Isolated
 # Reinstall the same build to verify the per-user upgrade path.
 Install-Preview

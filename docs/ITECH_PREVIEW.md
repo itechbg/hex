@@ -38,6 +38,16 @@ No official Hex update feed is used. A preview installer can replace a newer
 preview with an older one, but settings compatibility across downgrades is
 not guaranteed.
 
+## First local dictation
+
+Open the Start Menu entry, select a local model and wait for its download to
+finish. For Bulgarian, choose **Bulgarian** and a multilingual Whisper model
+such as large-v3 turbo. An English-only model will not recognize Bulgarian.
+Check the dictation shortcut shown in the app, focus a blank Notepad document,
+and dictate one short sentence. Verify the HUD, pasted result and History
+before using the preview in other applications. Local dictation needs no
+Google account or cloud credentials.
+
 ## Google experiment
 
 The Google Cloud Speech-to-Text V2 transport targets Bulgarian (`bg-BG`) with

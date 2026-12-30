@@ -18,7 +18,9 @@ permissions:
 
 concurrency:
   group: itech-windows-preview-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Let an expensive native build finish and save its cache. A newer revision
+  # waits behind it; GitHub retains only the newest pending run in this group.
+  cancel-in-progress: false
 
 jobs:
   windows-x64:
@@ -83,7 +85,7 @@ jobs:
       - name: Build preview and console launcher
         shell: pwsh
         run: |
-          cargo build --locked --release -p hex -p hex-console
+          cargo build --locked --release --workspace
           if ($LASTEXITCODE -ne 0) { throw 'Preview compilation failed.' }
       - name: Check executable dependencies and subsystem
         shell: pwsh

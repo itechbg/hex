@@ -23,7 +23,8 @@ four-minute ceiling; long-session rollover, application Settings controls and
 end-to-end microphone validation remain separate integration work. The Windows
 fork has an opt-in WAV diagnostic and protected credential import; see
 [setup instructions](../../docs/ITECH_GOOGLE_SETUP.md).
-It is not a completed M2 or an installable iTech Voice release.
+It is not a completed M2. The Windows preview packages this diagnostic alongside
+the existing local dictation app; see [preview instructions](../../docs/ITECH_PREVIEW.md).
 
 References checked during implementation:
 
