@@ -8,6 +8,17 @@ weights, renaming and re-laying-out tensors, and stores them at reduced numeric
 precision (Q8_0, Q5_0, or F32 where noted); no model was retrained or fine-tuned
 by Hex. Hex downloads every model on demand and does not ship the weights.
 
+## Google Cloud Rust client libraries
+
+The experimental Google speech adapter uses the official Google Cloud Rust
+Speech-to-Text V2, authentication and GAX libraries by Google LLC, licensed
+under Apache-2.0. Their transitive Rust/native components are recorded in
+Cargo.lock. No Google model weights or service credentials are bundled.
+
+Upstream: https://github.com/googleapis/google-cloud-rust
+
+License: https://www.apache.org/licenses/LICENSE-2.0
+
 ## PP-OCRv6
 
 PP-OCRv6 small text detection and recognition ONNX models and character

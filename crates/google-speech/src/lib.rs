@@ -3,6 +3,8 @@
 
 mod response;
 mod stream;
+#[cfg(windows)]
+pub mod protected_store;
 
 use google_cloud_auth::credentials::{Credentials, service_account};
 use google_cloud_speech_v2::model::{
