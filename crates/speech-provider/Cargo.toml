@@ -7,3 +7,6 @@ publish = false
 description = "Bounded, provider-neutral streaming dictation sessions for iTech Voice"
 
 [dependencies]
+
+[lints]
+workspace = true
